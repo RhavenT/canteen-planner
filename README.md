@@ -1,5 +1,7 @@
 # 食堂排产优化与边际收益分析
 
+![Tests](https://github.com/RhavenT/canteen-planner/actions/workflows/test.yml/badge.svg)
+
 整数规划 · SciPy HiGHS · Excel
 [在线试算](https://rhtang.com/portfolio/kitchen/) · [排产模型](plan.py) · [临界点脚本](threshold.py) · [Excel 试算表](planner.xlsx) · [销量约束结果](orders.csv)
 
