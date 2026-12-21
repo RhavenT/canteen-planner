@@ -35,3 +35,11 @@ class TestPlan(TestCase):
         for bad in [-1,1.5,True]:
             with self.assertRaises(ValueError):
                 solve(orders=bad)
+    def test_break_even(self):
+        from threshold import intervals
+        with Path(__file__).with_name('orders.csv').open() as f:
+            rows=list(csv.DictReader(f))
+        self.assertEqual(intervals(50,rows),[[180,215,'亏损'],[216,300,'盈利']])
+        self.assertNotIn('盈利',[r[2] for r in intervals('64.5',rows)])
+        self.assertEqual(intervals(36,rows)[0],[180,210,'持平'])
+        self.assertEqual(len(intervals(50,[{'orders':n,'gain':v} for n,v in enumerate([53,49,51])])),3)
