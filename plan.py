@@ -8,15 +8,30 @@ A = np.array([[15,12,0,0],[0,2,10,2],[10,8,15,20],[6,5,4,3]])
 CAP = np.array([4000,1500,5000,960])
 PROFIT = np.array([8,7,6.5,4.5])
 
-def solve(cap=CAP, profit=PROFIT, integer=True):
-    result = linprog(-np.asarray(profit), A_ub=A,b_ub=cap,
+def solve(cap=CAP, profit=PROFIT, integer=True, orders=None):
+    mat, limits = A, cap
+    if orders is not None:
+        if type(orders) is not int or orders < 0:
+            raise ValueError("orders must be a nonnegative integer")
+        mat = np.vstack([A, np.ones(4, dtype=int)])
+        limits = np.append(cap, orders)
+    result = linprog(-np.asarray(profit), A_ub=mat,b_ub=limits,
                      integrality=int(integer), method='highs',
                      options={'mip_rel_gap':0.0} if integer else {})
     if not result.success:
         raise ValueError(result.message)
     x = np.rint(result.x).astype(int) if integer else result.x
-    assert np.all(A@x<=cap+1e-6) and min(x)>=0
+    assert np.all(mat@x<=limits+1e-6) and min(x)>=0
     return x, x@profit
+
+def demand_scenarios():
+    """Reoptimize both shifts under the same daily order limit."""
+    overtime = CAP.copy()
+    overtime[-1] += 48  # 24 minutes
+    for orders in range(180, 301):
+        x, before = solve(orders=orders)
+        y, after = solve(cap=overtime, orders=orders)
+        yield orders, *x, before, *y, after, after - before
 
 def scenarios():
     yield 'baseline',*solve()
@@ -36,3 +51,9 @@ if __name__=='__main__':
         writer.writerow(['case','pork','chicken','tomato','greens','profit'])
         for name,qty,value in scenarios():
             writer.writerow([name,*qty,value])
+
+    with Path(__file__).with_name('orders.csv').open('w',newline='') as file:
+        writer=csv.writer(file,lineterminator='\n')
+        writer.writerow(['orders','pork','chicken','tomato','greens','profit',
+                         'pork2','chicken2','tomato2','greens2','profit2','gain'])
+        writer.writerows(demand_scenarios())
